@@ -23,7 +23,6 @@ links:
 
 plugins:
   - jekyll-archives
-  - jekyll-feed
   - jekyll-seo-tag
   - jekyll-sitemap
 

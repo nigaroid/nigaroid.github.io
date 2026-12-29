@@ -1,0 +1,8 @@
+---
+layout: default
+---
+<section class="window">
+  <div class="bar"><a class="close" href="{{ '/' | relative_url }}" aria-label="Close and go to the home page"></a><h1>{{ page.title }}</h1></div>
+  <div class="body">{% include post-list.html posts=site.posts %}</div>
+  <div class="status">{{ site.posts.size }} {% if site.posts.size == 1 %}item{% else %}items{% endif %}</div>
+</section>

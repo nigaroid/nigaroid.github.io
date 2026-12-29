@@ -7,6 +7,9 @@
   const saved = read();
   if (saved === 'light' || saved === 'dark') root.dataset.theme = saved;
 
+  // Replaces the old theme's saved pages right away. See sw.min.js.
+  navigator.serviceWorker?.getRegistrations().then((all) => all.forEach((one) => one.update())).catch(() => {});
+
   document.addEventListener('DOMContentLoaded', () => {
     const isDark = () => (root.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light')) === 'dark';
     const button = document.querySelector('.theme');
