@@ -10,7 +10,7 @@ comments: true
 
 I had some free time and an old LG TV on my home network, so I pointed nmap at it. I wanted to know what it was running, who could talk to it, and whether any of that could lead to a takeover.
 
-Short version: I didn't get root. I did find a media service that answers anyone without a login, a web server from 2010, and a few leads for next time.
+TL;DR I didn't get root. I did find a media service that answers anyone without a login, a web server from 2010, and a few leads for next time.
 
 > This is my own TV on my own network. Only test devices you own or have permission to test.
 {: .prompt-warning }
