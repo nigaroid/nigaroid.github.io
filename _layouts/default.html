@@ -7,6 +7,8 @@
   <meta name="referrer" content="no-referrer">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#fdfdfb" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#20262a" media="(prefers-color-scheme: dark)">
   {% seo %}
   <link rel="icon" href="{{ '/assets/img/favicons/favicon-96x96.png' | relative_url }}" type="image/png" sizes="96x96">
   <link rel="apple-touch-icon" href="{{ '/assets/img/favicons/apple-touch-icon.png' | relative_url }}">
@@ -21,7 +23,7 @@
     <a class="brand" href="{{ '/' | relative_url }}">{{ site.title }}</a>
     <nav aria-label="Main">
       <a href="{{ '/' | relative_url }}"{% if page.url == '/' %} aria-current="page"{% endif %}>Posts</a>
-      {% for tab in site.tabs %}{% if tab.nav %}<a href="{{ tab.url | relative_url }}"{% if tab.url == page.url %} aria-current="page"{% endif %}>{{ tab.title }}</a>
+      {% for tab in site.tabs %}{% if tab.nav %}<a href="{{ tab.url | relative_url }}"{% if tab.url == page.url %} aria-current="page"{% endif %}>{{ tab.title | escape }}</a>
       {% endif %}{% endfor %}
     </nav>
     <button class="theme" type="button" hidden>Dark</button>

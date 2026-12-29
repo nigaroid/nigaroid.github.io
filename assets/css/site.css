@@ -45,6 +45,11 @@ h1, h2, h3 { font-family: var(--pixel); font-weight: 400; line-height: 1.3; text
 .skip { position: absolute; left: -999px; }
 .skip:focus { left: 8px; top: 8px; z-index: 2; padding: 4px 12px; background: var(--window); }
 
+@media (prefers-reduced-motion: no-preference) {
+  @view-transition { navigation: auto; }
+  ::view-transition-group(root) { animation-duration: 0.12s; }
+}
+
 /* Menu bar */
 .menubar {
   display: flex;
@@ -106,6 +111,16 @@ h1, h2, h3 { font-family: var(--pixel); font-weight: 400; line-height: 1.3; text
 
 .topics:last-child { margin-bottom: 0; }
 
+/* Icons take the text colour, so they work in both themes */
+.icon { display: inline-block; flex: none; background: currentColor; }
+.file { width: 12px; height: 14px; margin-right: 10px; mask: url("../img/icons/file.svg"); }
+.sad { width: 64px; height: 64px; mask: url("../img/icons/sad.svg"); }
+
+.alert { display: flex; gap: 24px; align-items: flex-start; }
+.alert p { margin: 0 0 16px; }
+.button { display: inline-block; min-width: 88px; padding: 4px 16px; border: 1px solid var(--line); background: var(--window); box-shadow: 0 0 0 2px var(--window), 0 0 0 4px var(--line); color: var(--ink) !important; font: 16px/24px var(--pixel); text-align: center; text-decoration: none; }
+.button:hover, .button:active { background: var(--ink); color: var(--window) !important; }
+
 /* Text */
 .body h2 { margin: 40px 0 12px; font-size: 22px; }
 .body h3 { margin: 28px 0 8px; font-size: 18px; }
@@ -113,6 +128,8 @@ h1, h2, h3 { font-family: var(--pixel); font-weight: 400; line-height: 1.3; text
 .prose { padding: 32px 40px 40px; }
 .title h1 { margin: 0 0 8px; font-size: 33px; line-height: 1.2; }
 .title p { margin: 0 0 24px; color: var(--soft); font-size: 13px; }
+.picture { display: block; width: 100%; height: auto; margin-bottom: 24px; border: 1px solid var(--line); }
+.prose img { max-width: 100%; height: auto; }
 .prose li + li { margin-top: 6px; }
 
 .toc { margin-bottom: 24px; padding: 8px 16px; border: 1px solid var(--line); background: var(--chrome); }
@@ -124,6 +141,7 @@ h1, h2, h3 { font-family: var(--pixel); font-weight: 400; line-height: 1.3; text
 .more a { padding: 4px 14px; border: 1px solid var(--line); background: var(--window); }
 
 code { font: 14px/1.6 var(--mono); }
+:is(h1, h2, h3) code { font-size: 0.8em; }
 :not(pre) > code { padding: 1px 4px; background: var(--code); }
 pre { margin: 0; padding: 14px 16px; overflow-x: auto; background: var(--code); border: 1px solid var(--line); }
 div.highlighter-rouge { margin: 16px 0; }

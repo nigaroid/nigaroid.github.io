@@ -1,7 +1,7 @@
 <ul class="files">
 {% for post in include.posts %}
   <li>
-    <a href="{{ post.url | relative_url }}">{{ post.title | escape }}</a>
+    <a href="{{ post.url | relative_url }}"><span class="icon file"></span>{{ post.title | escape }}</a>
     <time datetime="{{ post.date | date_to_xmlschema }}">{{ post.date | date: "%Y-%m-%d" }}</time>
     {% if post.description %}<p>{{ post.description | escape }}</p>{% endif %}
   </li>

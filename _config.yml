@@ -26,12 +26,21 @@ plugins:
   - jekyll-seo-tag
   - jekyll-sitemap
 
+# Shown when a page is shared on social media
+share_image: /assets/img/share.png
+twitter:
+  username: nigaroid
+  card: summary_large_image
+
 collections:
   tabs:
     output: true
     sort_by: order
 
 defaults:
+  - scope: { path: "" }
+    values:
+      image: { path: /assets/img/share.png, width: 1200, height: 630, alt: "nigaroid, cybersecurity notes" }
   - scope: { path: "", type: posts }
     values:
       layout: post

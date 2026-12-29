@@ -22,6 +22,11 @@
       label();
     });
 
+    // Lets keyboard users scroll wide code blocks and tables
+    for (const box of document.querySelectorAll('pre, table')) {
+      if (box.scrollWidth > box.clientWidth) box.tabIndex = 0;
+    }
+
     if (!navigator.clipboard) return;
     for (const block of document.querySelectorAll('.language-bash')) {
       const copy = document.createElement('button');

@@ -2,7 +2,7 @@
 layout: default
 ---
 <section class="window">
-  <div class="bar"><a class="close" href="{{ '/' | relative_url }}" aria-label="Close and go to the home page"></a><h1>{{ page.title }}</h1></div>
+  <div class="bar"><a class="close" href="{{ '/' | relative_url }}" aria-label="Close and go to the home page"></a><h1>{{ page.title | escape }}</h1></div>
   <div class="body">
 {% include category-list.html %}
   </div>
