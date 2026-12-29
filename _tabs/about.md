@@ -1,7 +1,7 @@
 ---
-# the default layout is 'page'
-icon: fas fa-info-circle
-order: 4
+title: About
+nav: true
+order: 2
 ---
 
 ## Hello, I'm Nigar Abasli

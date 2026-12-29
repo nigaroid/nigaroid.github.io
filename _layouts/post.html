@@ -1,0 +1,31 @@
+---
+layout: default
+---
+{% assign words = content | strip_html | number_of_words %}{% assign minutes = words | divided_by: 200 | at_least: 1 %}
+<article class="window">
+  <div class="bar"><a class="close" href="{{ '/' | relative_url }}" aria-label="Close and go to the home page"></a><span class="name">{{ page.slug }}.md</span></div>
+  <div class="body prose">
+    <header class="title">
+      <h1>{{ page.title }}</h1>
+      <p><time datetime="{{ page.date | date_to_xmlschema }}">{{ page.date | date: "%-d %B %Y" }}</time>, {{ minutes }} min read</p>
+    </header>
+    {% assign parts = content | split: '<h2 id="' %}{% if parts.size > 3 and page.toc != false %}
+    <details class="toc">
+      <summary>Contents</summary>
+      <ol>
+        {% for part in parts offset: 1 %}{% assign id = part | split: '"' | first %}{% assign text = part | split: '</h2>' | first | split: '">' | last %}<li><a href="#{{ id }}">{{ text | strip_html }}</a></li>
+        {% endfor %}
+      </ol>
+    </details>
+    {% endif %}
+{{ content }}
+  </div>
+  <footer class="status">
+    {% for tag in page.tags %}<a href="{% assign slug = tag | slugify %}{{ '/tags/' | append: slug | append: '/' | relative_url }}">{{ tag }}</a>
+    {% endfor %}
+  </footer>
+</article>
+{% if page.previous or page.next %}<nav class="more" aria-label="More posts">
+  {% if page.previous %}<a href="{{ page.previous.url | relative_url }}">Older: {{ page.previous.title | escape }}</a>{% endif %}
+  {% if page.next %}<a href="{{ page.next.url | relative_url }}">Newer: {{ page.next.title | escape }}</a>{% endif %}
+</nav>{% endif %}

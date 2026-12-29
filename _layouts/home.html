@@ -1,0 +1,19 @@
+---
+layout: default
+---
+<section class="window profile">
+  <div class="bar"><h1>{{ site.title }}</h1></div>
+  <div class="body">
+    <img src="{{ '/assets/img/avatar.png' | relative_url }}" width="112" height="112" alt="Pixel art of a person in a library holding a white goose">
+    <p>{{ site.tagline }}</p>
+    <ul class="links">
+      {% for link in site.links %}<li><a href="{{ link.url }}" rel="me">{{ link.name }}</a></li>
+      {% endfor %}<li><a href="{{ '/feed.xml' | relative_url }}">RSS</a></li>
+    </ul>
+  </div>
+</section>
+<section class="window">
+  <div class="bar"><h2>Posts</h2></div>
+  <div class="body">{% include post-list.html posts=site.posts %}</div>
+  <div class="status">{{ site.posts.size }} {% if site.posts.size == 1 %}item{% else %}items{% endif %}</div>
+</section>
