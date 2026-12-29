@@ -1,29 +1,29 @@
 ---
-title: "Poking at My 2013 LG Smart TV for Fun"
+title: "Scanning My 2013 LG Smart TV For Fun"
 date: 2026-12-29 17:16:00 +0400
 categories: [Security Research, IoT]
 tags: [iot, smart-tv, lg, netcast, nmap, upnp, enumeration]
-description: I scanned my own TV, found seven open ports, and tried to work out what someone on my Wi-Fi could do with them.
+description: I scanned my own LG TV, found seven open ports, and checked what each one does.
 toc: true
 comments: true
 ---
 
-I had some free time and an old LG TV on my home network, so I pointed nmap at it. I wanted to know what it was running, who could talk to it, and whether any of that could lead to a takeover.
+I have an old LG TV on my home network. I scanned it to see which ports are open, what runs on them, and if someone could take over the TV.
 
-TL;DR I didn't get root. I did find a media service that answers anyone without a login, a web server from 2010, and a few leads for next time.
+TL;DR I did not get root. I found a media service with no login and a web server from 2010.
 
 > This is my own TV on my own network. Only test devices you own or have permission to test.
 {: .prompt-warning }
 
-## The first scan
+## The First Scan
 
-I started with everything at once:
+I started with a full TCP and UDP scan:
 
 ```bash
 nmap 192.168.1.109 -sS -sU -v -p-
 ```
 
-The first open TCP ports showed up quickly:
+It found three open TCP ports early in the scan:
 
 ```text
 Discovered open port 8080/tcp on 192.168.1.109
@@ -31,11 +31,11 @@ Discovered open port 59719/tcp on 192.168.1.109
 Discovered open port 8060/tcp on 192.168.1.109
 ```
 
-Scanning all 65,535 UDP ports was a bad idea, though. Devices often limit how fast they reply to closed UDP ports, so a scan like that can take hours. Something like `--top-ports 100` is a better start for UDP.
+A full UDP scan can take hours, because many devices limit how fast they reply. For UDP, `--top-ports 100` is a better start.
 
-## My first guess was wrong
+## Finding The TV Model
 
-Port 8060 is well known as the Roku remote-control API, so I assumed this was a Roku device. That's easy to check:
+Roku devices use port 8060, so I first thought this was a Roku. I checked with a Roku request:
 
 ```bash
 curl -si http://192.168.1.109:8060/query/device-info
@@ -46,7 +46,7 @@ HTTP/1.1 404 Not Found
 Server: lighttpd/1.4.28
 ```
 
-It wasn't a Roku, just an old lighttpd server on the same port. Port 8080 gave the real answer in one header:
+It was not a Roku. It was an old lighttpd web server. Next I checked port 8080:
 
 ```bash
 curl -si http://192.168.1.109:8080/
@@ -57,13 +57,11 @@ HTTP/1.1 404 Not Found
 SERVER: Linux/3.0.13 UDAP/1.0 42LA7400-TC/04.28.18
 ```
 
-That's the kernel version, the exact model and the firmware version, all from a 404 page. The TV is an **LG 42LA7400-TC** from 2013. It runs NetCast 4.0, the platform LG used before webOS.
+This header shows the Linux version, the TV model and the firmware version. The TV is an **LG 42LA7400-TC** from 2013. It runs NetCast 4.0, which LG used before webOS.
 
-A port number is only a hint. The banner told me far more.
+## Finding More Ports
 
-## Letting the TV introduce itself
-
-Smart TVs want to be found by phones and laptops, so I used that. SSDP, the discovery part of UPnP, works by sending this over UDP to port 1900:
+Smart TVs use SSDP so that phones and laptops can find them. I sent this SSDP request to UDP port 1900:
 
 ```text
 M-SEARCH * HTTP/1.1
@@ -73,7 +71,7 @@ MX: 2
 ST: ssdp:all
 ```
 
-The TV answered with a port I hadn't seen yet:
+The TV replied with a new port, 1418:
 
 ```text
 HTTP/1.1 200 OK
@@ -81,33 +79,33 @@ Location: http://192.168.1.109:1418/
 Server: Linux/i686 UPnP/1.0 DLNADOC/1.50 Platinum/1.0.3.0
 ```
 
-Port 59719 did something similar. Its `/dd.xml` file is a device description for DIAL, the protocol phones use to launch apps on a TV, and one of its headers pointed to another port:
+Port 59719 has a file called `/dd.xml`. It is part of DIAL, a protocol that phones use to open apps on a TV. The response had a header with another port, 57515:
 
 ```text
 Application-URL: http://192.168.1.109:57515/apps/
 ```
 
-A full TCP scan then turned up two more, for seven in total:
+A full TCP scan found two more ports, 2019 and 9955. This is the full list:
 
 | Port | Service |
 |---|---|
 | 1418 | UPnP/DLNA media player |
 | 2019 | Probably another DLNA media service (`Neptune/1.1.3`) |
 | 8060 | lighttpd 1.4.28 |
-| 8080 | LG's remote-control API (UDAP/ROAP) |
-| 9955 | Unknown, closes the connection without answering HTTP |
+| 8080 | LG remote control API (UDAP/ROAP) |
+| 9955 | Unknown, does not answer HTTP |
 | 57515 | DIAL app control |
 | 59719 | DIAL device description |
 
-The high ports may be different after a reboot.
+The high ports may change after a reboot.
 
-## What can someone on my Wi-Fi do?
+## What Works Without A Login
 
-I kept my tests read-only, so I didn't change the volume, open anything or close anything.
+All the tests in this post only read information from the TV.
 
-### The remote-control API held up
+### Remote Control API
 
-LG's API on port 8080 can press keys and change channels, so I tried it first:
+The API on port 8080 can press keys and change channels. I asked it for the volume:
 
 ```bash
 curl -si -A 'UDAP/2.0' 'http://192.168.1.109:8080/udap/api/data?target=volume_info'
@@ -117,11 +115,11 @@ curl -si -A 'UDAP/2.0' 'http://192.168.1.109:8080/udap/api/data?target=volume_in
 HTTP/1.1 401 Unauthorized
 ```
 
-The current channel and the channel list returned the same error. You have to pair with the TV before it tells you anything useful.
+I got the same error for the current channel and the channel list. This API needs pairing first.
 
-### The media player didn't ask for anything
+### Media Player
 
-The UPnP service on port 1418 offers the same kind of information, but with no pairing at all. First I read the device ID from its description page, then I asked for the volume:
+The UPnP service on port 1418 does not need pairing. I read the device ID first, then asked for the volume:
 
 ```bash
 TV=192.168.1.109
@@ -145,13 +143,13 @@ curl -s "http://$TV:1418/RenderingControl/$ID/control.xml" \
 <CurrentVolume>22</CurrentVolume>
 ```
 
-So port 8080 refuses to tell me the volume, and port 1418 just hands it over.
+Port 8080 blocked this information, but port 1418 returned it.
 
-The same service also lists `SetVolume`, `SetMute`, `Play`, `Stop` and `SetAVTransportURI`, which tells the TV to load media from a URL. Anyone on the network can probably use those too, but I only confirmed reading.
+This service also lists `SetVolume`, `SetMute`, `Play`, `Stop` and `SetAVTransportURI`. The last one loads media from a URL. Other people on the network can probably use these too, but I did not test them.
 
-### Netflix status, for everyone
+### Netflix Status
 
-The DIAL service was just as open:
+The DIAL service also has no login:
 
 ```bash
 curl -s http://192.168.1.109:57515/apps/Netflix
@@ -163,13 +161,15 @@ curl -s http://192.168.1.109:57515/apps/Netflix
 <state>running</state>
 ```
 
-It says Netflix is running and that it can be stopped remotely. I didn't try that either.
+It shows that Netflix is running and that it can be stopped over the network. I did not test stopping it.
 
-## Is that old web server vulnerable?
+## Checking The Old Web Server
 
-lighttpd 1.4.28 came out in 2010. A version number alone doesn't prove much, because vendors sometimes add fixes without changing it. So I looked for a harmless way to check.
+lighttpd 1.4.28 is from 2010. The version number is not enough to say it is vulnerable, because vendors sometimes add fixes without changing the version.
 
-[CVE-2014-2323 and CVE-2014-2324](https://download.lighttpd.net/lighttpd/security/lighttpd_sa_2014_01.txt) both come from a sloppy hostname check. Affected versions accept extra text after an IPv6 address in the `Host` header, and fixed versions should reject it. I sent one of those, plus a hostname that's always invalid as a control:
+[CVE-2014-2323 and CVE-2014-2324](https://download.lighttpd.net/lighttpd/security/lighttpd_sa_2014_01.txt) are caused by a weak check of the `Host` header. Vulnerable versions accept extra text after an IPv6 address. Fixed versions should reject it.
+
+I sent two requests. The first has extra text after an IPv6 address. The second is always invalid, so I used it to compare:
 
 ```bash
 curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: [::1]abc' http://192.168.1.109:8060/
@@ -181,13 +181,13 @@ curl -s -o /dev/null -w '%{http_code}\n' -H 'Host: [zz]' http://192.168.1.109:80
 400
 ```
 
-The server rejected the control but accepted the first one, so the fix is missing.
+The server accepted the first one and rejected the second one. This means the fix is missing.
 
-That still isn't an exploit. The bugs only matter if the server uses certain virtual-hosting modules, and I can't see that from outside.
+I did not get a working exploit from this. The bugs only matter if the server uses certain virtual hosting modules, and I do not know if it does.
 
-## Trying to read files
+## Trying To Read Files
 
-The TV's discovery reply mentioned the Platinum UPnP library. It has two published path traversal bugs, [CVE-2019-16903](https://nvd.nist.gov/vuln/detail/CVE-2019-16903) and [CVE-2020-19858](https://osv.dev/vulnerability/CVE-2020-19858), so I asked for a harmless file:
+The SSDP reply showed that the TV uses the Platinum UPnP library. This library has two known path traversal bugs, [CVE-2019-16903](https://nvd.nist.gov/vuln/detail/CVE-2019-16903) and [CVE-2020-19858](https://osv.dev/vulnerability/CVE-2020-19858). I tried to read `/proc/version`, which only contains the kernel version:
 
 ```bash
 curl -si --path-as-is 'http://192.168.1.109:1418/../../../../../../proc/version'
@@ -197,32 +197,32 @@ curl -si --path-as-is 'http://192.168.1.109:1418/../../../../../../proc/version'
 HTTP/1.1 404 Not Found
 ```
 
-I also tried URL-encoded versions, and repeated all of them on ports 2019 and 8060. None returned a file. That doesn't rule out every variation, but the easy ones don't work.
+I also tried URL-encoded paths, and tested ports 2019 and 8060 the same way. None of them returned the file. Other paths may still work.
 
-## So, can it be taken over?
+## Can Someone Take Over The TV?
 
-Not by anything I've found so far. The well-known LG tools like [RootMyTV](https://github.com/RootMyTV/RootMyTV.github.io) target webOS, and this TV is older than that. These are the leads I think are worth following:
+I did not find a way to do it. Tools like [RootMyTV](https://github.com/RootMyTV/RootMyTV.github.io) are for webOS, and this TV runs NetCast. These are the things I want to check next:
 
-- **A startup script that runs as root.** The [ncplus](https://github.com/ddagunts/ncplus) project, which boots Debian on NetCast TVs, uses a file called `extra_conf` that LG's system runs at every boot. That's useful for keeping root, but you need a way to write the file first.
-- **The firmware updater.** A researcher [reported a root shell](https://sploitus.com/exploit?id=B802E3C4-3F1F-5CE1-9A5C-64387C8D6634) on an LG NetCast Blu-ray system through a bug in how it parses update responses. Nobody has claimed it works on TVs.
-- **The built-in browser.** It's probably full of old bugs, but I haven't identified its version yet.
-- **The kernel.** Linux 3.0.13 is old enough for flaws like Dirty COW, but only once you're already running code on the TV.
+- **Startup script:** The [ncplus](https://github.com/ddagunts/ncplus) project runs Debian on NetCast TVs. It uses a file called `extra_conf`, which the TV runs as root at every boot. I would need a way to write to this file first.
+- **Firmware updater:** A researcher [reported a root shell](https://sploitus.com/exploit?id=B802E3C4-3F1F-5CE1-9A5C-64387C8D6634) on an LG NetCast Blu-ray system, using a bug in the updater. I do not know if my TV has the same bug.
+- **Browser:** The built-in browser is probably old and may have known bugs. I have not found its version yet.
+- **Kernel:** Linux 3.0.13 is old and may be affected by bugs like Dirty COW. To use one, I would already need to run code on the TV.
 
-## What I'd tell anyone with an old smart TV
+## How To Protect An Old Smart TV
 
-The newest firmware I found on [LG's support page](https://www.lg.com/levant_en/support/product/lg-42LA7400.AMH) is dated December 2016, and my TV already has it. I'm not expecting more updates, so the fix is to limit who can reach it:
+The newest firmware I found on [LG's support page](https://www.lg.com/levant_en/support/product/lg-42LA7400.AMH) is from December 2016. My TV already has it, and I do not expect more updates. These steps can help:
 
 1. Put the TV on a guest or IoT network. Casting from your main network may stop working.
-2. Make sure your router doesn't forward any ports to it, and turn off the router's UPnP if you don't need it.
-3. If you only use it for streaming, take it offline and plug in a streaming stick that still gets updates.
+2. Check that your router does not forward any ports to the TV. Turn off UPnP on the router if you do not need it.
+3. If you only use the TV for streaming, disconnect it from the network and use a streaming stick that still gets updates.
 
-## Next: the firmware
+## Next Steps
 
-I've done most of what I can from outside without risking the TV. Next I want to unpack the firmware with [epk2extract](https://github.com/openlgtv/epk2extract) and look for:
+Next I will unpack the firmware with [epk2extract](https://github.com/openlgtv/epk2extract) and check:
 
-- the lighttpd configuration, to see whether those 2014 bugs matter here
-- whatever writes to `extra_conf`
-- how the updater talks to LG, and whether it uses plain HTTP
-- the program behind port 9955
+- the lighttpd config, to see which modules it uses
+- what writes to `extra_conf`
+- if the updater uses plain HTTP
+- which program uses port 9955
 
-If I find something good, that'll be part two.
+I will write a second post if I find something.
